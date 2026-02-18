@@ -1,57 +1,47 @@
-import cv2
 import time
 
-# --- IMPORTS ---
+import cv2
+
 from camera.camera import Camera
+from counting.counter import Counter
 from detection.detector import Detector
 from tracking.tracker import Tracker
-from counting.counter import Counter
+from utils.config import CAMERA_SOURCE
 from utils.visualization import draw_results
 
 
 def main():
-    print("🚀 Initializing modules...")
-
-    # 1. Initialize Camera
-    # Use source=0 for webcam, or "video.mp4" for a file
-    camera = Camera(source=0)
-
-    # 2. Initialize Detector
-    # BLOB MODE: No arguments needed here
+    print("Initializing modules...")
+    camera = Camera(source=CAMERA_SOURCE)
     detector = Detector()
-    print("✅ Detector initialized")
-
-    # 3. Initialize Tracker and Counter
     tracker = Tracker()
     counter = Counter()
+    print("Modules initialized.")
 
-    # Wait for camera to warm up
     time.sleep(1.0)
+    prev_frame_time = 0.0
 
-    while True:
-        frame = camera.get_frame()
-        if frame is None:
-            break
+    try:
+        while True:
+            frame = camera.get_frame()
+            if frame is None:
+                break
 
-        # 1. DETECT (Find blobs based on motion)
-        detections = detector.detect(frame)
+            now = time.time()
+            fps = 1 / (now - prev_frame_time) if prev_frame_time > 0 else 0.0
+            prev_frame_time = now
 
-        # 2. TRACK (Assign IDs)
-        tracked_objects = tracker.update(detections)
+            detections, _, _ = detector.detect(frame)
+            tracked_objects = tracker.update(detections)
+            counts = counter.update(tracked_objects)
+            draw_results(frame, tracked_objects, counts, fps=fps)
 
-        # 3. COUNT (Classify and count)
-        counts = counter.update(tracked_objects)
-
-        # 4. DRAW
-        draw_results(frame, tracked_objects, counts)
-
-        cv2.imshow("Object Counter", frame)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    camera.release()
-    cv2.destroyAllWindows()
+            cv2.imshow("YOLO Object Counter", frame)
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+    finally:
+        camera.release()
+        cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":

@@ -31,6 +31,13 @@ class Tracker:
         if len(self.center_points) == 0:
             for i in range(len(input_centroids)):
                 self.register(input_centroids[i])
+                new_id = self.id_count - 1
+                input_data = input_centroids[i]
+                objects_bbs_ids.append({
+                    "id": new_id,
+                    "bbox": input_data[2],
+                    "label": input_data[3]
+                })
 
         # 3. If we are already tracking objects, try to match them
         else:
